@@ -82,10 +82,26 @@ Of each installed package, its guide, lock file and caches are left out.
 
 `ini` is the settings PHP starts with, since there is no `php.ini`. An `.env` deeper in the folder stops the build: whoever has the file can read what is in it. That is true of your code too; an executable hides nothing.
 
+## Making it smaller
+
+The prebuilt PHP has 37 extensions, images and PostgreSQL among them. An API that needs only what Crab uses can have a PHP of its own, which is 7 MB in place of 14: a new application is then about 10 MB. Compile it once with [static-php-cli](https://github.com/crazywhalecc/static-php-cli/releases), which takes about seven minutes, in Alpine, so that it runs on any Linux. With the `spc` of its release in the folder:
+
+```sh
+docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -c '
+  apk add --no-cache curl bash
+  ./spc doctor --auto-fix=always --no-interaction
+  ./spc build "ctype,fileinfo,filter,mbstring,mysqlnd,openssl,pcntl,pdo,pdo_mysql,pdo_sqlite,phar,posix,sockets,tokenizer,zlib" \
+    --build-micro --with-upx-pack --dl-with-php=8.4 --dl-prefer-binary --no-interaction'
+
+vendor/bin/crab-build --runtime=buildroot/bin/micro.sfx
+```
+
+Add what else the application asks for, such as `simplexml` for `crabphp/s3`; the build names an extension that is missing. Leave out `opcache`: PHP crashes with it turned on in such a file.
+
 ## Limits
 
 - **Static files:** `public/` is not served from inside the file. Serve it from a proxy or a CDN. The build tells you when there is one.
-- **Speed:** there is no OPcache in the prebuilt PHP. On the sample shop's product list, an installed PHP 8.4 answered about 9,700 requests a second and the executable about 6,700. A request that waits on a database or another API loses less.
+- **Speed:** there is no OPcache. A route that only makes JSON answered about 7% fewer requests a second than under an installed PHP; on the sample shop's product list, an installed PHP 8.4 answered about 9,700 requests a second and the executable about 6,700. A request that waits on a database or another API loses less.
 - **Paths:** nothing can be written inside the file. Name what is written with `storage_path()`; the build points out code that does not.
 - **Extensions:** the prebuilt PHP has the "common" set, which includes `pdo_mysql`, `pdo_sqlite`, `redis`, `curl`, `gd`, `zip` and `bcmath`, but not `intl`. The build stops when your application or a package asks for one that is missing. Build a `micro.sfx` that has it and give it with `--runtime`.
 - **Platforms:** Linux and macOS. An Intel Mac needs a `micro.sfx` of your own.
