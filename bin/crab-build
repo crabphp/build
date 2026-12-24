@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Crab\Build\Cli;
+
+require $_composer_autoload_path ?? dirname(__DIR__) . '/vendor/autoload.php';
+
+// PHP writes no phar unless told at its start that it may.
+if ((bool) ini_get('phar.readonly')) {
+    $process = proc_open([PHP_BINARY, '-d', 'phar.readonly=0', ...$argv], [STDIN, STDOUT, STDERR], $pipes);
+    exit($process === false ? 1 : proc_close($process));
+}
+exit(new Cli()->run(array_slice($argv, 1), (string) getcwd()));
