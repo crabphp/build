@@ -48,6 +48,8 @@ final class Packer
         $file = "{$output}.phar";
         try {
             $phar = new \Phar($file);
+            // Not compressed: PHP unpacks a compressed file through a handle the forked workers share, and they spoil
+            // one another's reads. One that is not compressed is read from memory.
             $phar->startBuffering();
             $phar->buildFromIterator(Files::in($application), $application);
             $phar->addFromString('crab-main.php', self::MAIN);

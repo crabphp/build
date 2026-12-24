@@ -2,7 +2,7 @@
 
 Builds a [Crab](https://github.com/crabphp/framework) application into one executable file, with PHP inside. Copy the file to a server and run it: the server needs no PHP, no Composer and no `vendor/`.
 
-The PHP inside is a prebuilt one from [static-php-cli](https://static-php.dev) 3, so nothing is compiled. A file is about 14 MB of PHP and the size of your application.
+The PHP inside is a prebuilt one from [static-php-cli](https://static-php.dev) 3, so nothing is compiled. A file is about 14 MB of PHP and the size of your application and its packages: 17 MB for a new one.
 
 ## Installation
 
@@ -77,6 +77,8 @@ Everything in the application's folder, except:
     }
 }
 ```
+
+Of each installed package, its guide, lock file and caches are left out.
 
 `ini` is the settings PHP starts with, since there is no `php.ini`. An `.env` deeper in the folder stops the build: whoever has the file can read what is in it. That is true of your code too; an executable hides nothing.
 

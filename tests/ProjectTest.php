@@ -75,6 +75,9 @@ final class ProjectTest extends TestCase
         $this->write('../lib/composer.json', '{"name": "acme/lib", "autoload": {"psr-4": {"Lib\\\\": "src/"}}}');
         $this->write('../lib/src/Thing.php', '<?php namespace Lib; class Thing {}');
         $this->write('../lib/vendor/huge/file.php', '<?php');
+        foreach (['LICENSE.md', 'README.md', 'composer.lock', '.cache/run', 'docs/guide.md'] as $file) {
+            $this->write('../lib/' . $file, '');
+        }
         $this->composer(['name' => 'acme/shop', 'require' => ['acme/lib' => '1.0.0']]);
         $this->lock([[
             'name' => 'acme/lib',
@@ -89,7 +92,10 @@ final class ProjectTest extends TestCase
         $installed = $this->directory . '/out/vendor/acme/lib';
         self::assertFalse(is_link($installed));
         self::assertFileExists($installed . '/src/Thing.php');
-        self::assertDirectoryDoesNotExist($installed . '/vendor');
+        self::assertSame(
+            ['LICENSE.md', 'composer.json', 'src'],
+            array_values(array_diff(scandir($installed) ?: [], ['.', '..'])),
+        );
         self::assertFileExists($this->directory . '/lib/vendor/huge/file.php');
     }
 

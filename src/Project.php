@@ -252,6 +252,30 @@ final readonly class Project
             }
         }
         Files::remove("{$directory}/vendor/bin");
+        foreach (glob("{$directory}/vendor/*/*", GLOB_ONLYDIR) ?: [] as $package) {
+            self::trim($package);
+        }
+    }
+
+    /**
+     * Removes what a package has at its top for whoever reads or develops it: its guide, its lock file, its caches.
+     */
+    private static function trim(string $package): void
+    {
+        foreach (array_diff(scandir($package) ?: [], ['.', '..']) as $name) {
+            $path = "{$package}/{$name}";
+            $guide = $name === 'docs' && is_dir($path);
+            if ($guide) {
+                foreach (Files::in($path) as $file) {
+                    // Code, whatever its folder is called.
+                    $guide = $guide && $file->getExtension() !== 'php';
+                }
+            }
+            $license = preg_match('/^(?:licen[cs]e|copying|notice)/i', $name) === 1;
+            if ($guide || $name[0] === '.' || $name === 'composer.lock' || str_ends_with($name, '.md') && !$license) {
+                Files::remove($path);
+            }
+        }
     }
 
     /**

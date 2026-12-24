@@ -28,6 +28,29 @@ final class BuildTest extends TestCase
                 use Crab\Contracts\Console\Input;
                 use Crab\Contracts\Console\Output;
                 $app = App::configure(__DIR__)->create();
+                $app->console->add('workers', static function (Input $input, Output $output): int {
+                    // Every worker loads the same classes, in an order of its own.
+                    $classes = array_keys(require __DIR__ . '/vendor/composer/autoload_classmap.php');
+                    $classes = array_filter($classes, static fn(string $class): bool => str_starts_with($class, 'Crab\\Http'));
+                    $workers = [];
+                    for ($i = 0; $i < 6; $i++) {
+                        $workers[] = $pid = pcntl_fork();
+                        if ($pid === 0) {
+                            shuffle($classes);
+                            foreach ($classes as $class) {
+                                class_exists($class) || interface_exists($class) || trait_exists($class) || exit(1);
+                            }
+                            exit(0);
+                        }
+                    }
+                    $failed = 0;
+                    foreach ($workers as $pid) {
+                        pcntl_waitpid($pid, $status);
+                        $failed += $status === 0 ? 0 : 1;
+                    }
+                    $output->line("{$failed} failed of " . count($classes));
+                    return $failed;
+                });
                 $app->console->add('where', static function (Input $input, Output $output): int {
                     $output->line(json_encode([env('SAID'), storage_path(), ini_get('memory_limit'), PHP_SAPI]));
                     return 0;
@@ -79,6 +102,12 @@ final class BuildTest extends TestCase
             ['hello', realpath(self::$directory) . '/server/storage', '200M', 'micro'],
             json_decode($output, true),
         );
+
+        // Forked workers read their classes out of the one file at once.
+        [$status, $output] = Process::run([$shop, 'workers'], '/', []);
+        self::assertSame(0, $status, $output);
+        self::assertStringStartsWith('0 failed of ', $output);
+        self::assertGreaterThan(30, (int) substr($output, strlen('0 failed of ')));
     }
 
     public function testAnApplicationThatDoesNotLoadIsNotDelivered(): void
