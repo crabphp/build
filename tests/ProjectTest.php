@@ -70,6 +70,16 @@ final class ProjectTest extends TestCase
         self::assertFileExists($this->directory . '/app/vendor/old/file.php');
     }
 
+    public function testComposersTokensAreNotPacked(): void
+    {
+        $this->write('auth.json', '{"http-basic": {"repo.example.test": {"username": "u", "password": "token"}}}');
+
+        new Project($this->directory . '/app')->stage($this->directory . '/out', null);
+
+        self::assertFileDoesNotExist($this->directory . '/out/auth.json');
+        self::assertFileExists($this->directory . '/app/auth.json');
+    }
+
     public function testAPackageBesideTheApplicationIsCopiedWithoutItsOwnVendor(): void
     {
         $this->write('../lib/composer.json', '{"name": "acme/lib", "autoload": {"psr-4": {"Lib\\\\": "src/"}}}');

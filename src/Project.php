@@ -245,6 +245,8 @@ final readonly class Project
         if ($status !== 0) {
             throw new BuildException("Composer could not install the application's packages:\n\n{$output}");
         }
+        // Composer read the tokens for private repositories in it, and whoever has the executable must not.
+        Files::remove("{$directory}/auth.json");
         // Not what a package's own developer installed in it. One from an archive has none, or means to.
         foreach ($linked as $name) {
             foreach (['vendor', '.git', 'node_modules'] as $folder) {

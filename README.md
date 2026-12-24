@@ -65,6 +65,7 @@ Everything in the application's folder, except:
 
 - `vendor/`, `storage/`, `tests/`, `node_modules/`, `dist/`, `phpunit.xml` and `mago.toml`, at the top of the folder;
 - whatever starts with a dot at the top of the folder, such as `.env` and `.git`;
+- `auth.json`, whose tokens Composer uses to install the packages and no one who has the executable should read;
 - what `composer.json` leaves out:
 
 ```json
