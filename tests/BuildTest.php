@@ -121,10 +121,7 @@ final class BuildTest extends TestCase
     private function build(string ...$options): array
     {
         // PHP 8.6 has no prebuilt one yet.
-        if (
-            PHP_VERSION_ID >= 80_600
-            && $options === array_filter($options, static fn($o) => !str_contains($o, 'php='))
-        ) {
+        if (PHP_VERSION_ID >= 80_600 && preg_match('/--(?:php|runtime)=/', implode(' ', $options)) !== 1) {
             $options[] = '--php=8.5';
         }
         return Process::run(

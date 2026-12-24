@@ -45,7 +45,7 @@ From a Mac, build for a Linux server with `--target=linux-x86_64`. Such a file c
 `./shop` is what `php cua` is in development:
 
 ```sh
-./shop key:generate      # once; needs a framework newer than 0.7.13, or put the output of key:generate --show in .env
+./shop key:generate      # once; with framework 0.7.13 or older, put what key:generate --show prints in .env
 ./shop migrate
 ./shop start --daemon
 ```
